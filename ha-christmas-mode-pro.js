@@ -1,4 +1,4 @@
-/* HA Christmas Mode PRO 1.2.0
+/* HA Christmas Mode PRO 1.3.0
  * HACS dashboard resource / global frontend module.
  * Decorative only: overlays do not intercept input.
  */
@@ -8,7 +8,7 @@
 
   const defaults = {
     enabled: true, season: true, climb: true, hang: true, hide: true,
-    snow: true, lights: true, count: 6, flakes: 30, speed: 1, size: 40, bulbSize: 22, placement: "both", cardCount: 5
+    snow: true, lights: true, count: 6, flakes: 30, speed: 1, size: 40, bulbSize: 22, placement: "both", allCards: true, cardCount: 5, garland: true, startDate: "2026-12-01", endDate: "2027-01-06"
   };
   const key = "ha-christmas-pro-v1";
   let cfg = { ...defaults };
@@ -24,12 +24,19 @@
   cfg.bulbSize = clamp(cfg.bulbSize, 12, 42);
   cfg.cardCount = clamp(cfg.cardCount, 0, 15);
   if (!["both","cards","dashboard"].includes(cfg.placement)) cfg.placement = "both";
+  // Annual recurring dates; the year in the date pickers is ignored.
+  // Cross-year ranges (e.g. Dec 1 - Jan 6) are supported.
+  const validDay = v => /^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/.test(v) &&
+    !Number.isNaN(new Date(v + "T12:00:00").getTime()) &&
+    new Date(v + "T12:00:00").getMonth() + 1 === Number(v.slice(5,7));
   const active = () => {
+    if (!cfg.enabled) return false;
+    if (!cfg.season) return true;
+    const start = validDay(cfg.startDate) ? cfg.startDate.slice(5) : "12-01";
+    const end = validDay(cfg.endDate) ? cfg.endDate.slice(5) : "01-06";
     const d = new Date();
-    return cfg.enabled && (
-      !cfg.season || d.getMonth() === 11 ||
-      (d.getMonth() === 0 && d.getDate() <= 6)
-    );
+    const today = String(d.getMonth() + 1).padStart(2,"0") + "-" + String(d.getDate()).padStart(2,"0");
+    return start <= end ? today >= start && today <= end : today >= start || today <= end;
   };
 
   const elf = '<svg viewBox="0 0 40 54" aria-hidden="true">' +
@@ -49,7 +56,10 @@
     '.bulb:before{content:"";position:absolute;left:35%;top:0;width:30%;height:21%;border-radius:2px;background:#596376}' +
     '.bulb:after{content:"";position:absolute;left:15%;top:18%;width:70%;height:75%;border-radius:50% 50% 55% 55%;background:currentColor;box-shadow:0 0 9px 2px currentColor}' +
     '@keyframes twinkle{from{opacity:.45;filter:brightness(.7)}to{opacity:1;filter:brightness(1.3)}}' +
-    '.garland{position:absolute;background:#315f38;opacity:.8}' +
+    '.garland{position:absolute;z-index:0;box-sizing:border-box;opacity:.98;filter:drop-shadow(0 1px 3px #0a301c)}' +
+    '.garland.horizontal{height:24px;width:100%;background:repeating-linear-gradient(65deg,transparent 0 7px,#245934 7px 11px,transparent 11px 17px),repeating-linear-gradient(115deg,#102e22 0 6px,#42834a 6px 10px,#205839 10px 18px);border-radius:14px}' +
+    '.garland.vertical{width:24px;height:100%;background:repeating-linear-gradient(24deg,#205c37 0 5px,#43844b 5px 9px,#173c2a 9px 16px);border-radius:14px}' +
+    '.bulb{z-index:1}' +
     '.elf{position:absolute;width:var(--size);height:calc(var(--size)*1.35);filter:drop-shadow(0 2px 2px #0008)}' +
     '.elf svg{width:100%;height:100%}' +
     '.edge-left{animation:up var(--duration) infinite linear}' +
@@ -108,6 +118,14 @@
       const lights = root.querySelector("#lights");
       const colors = ["#ff4545","#ffc93a","#5bfa85","#5ba9ff","#ff67cb"];
       const interval = Math.max(27, cfg.bulbSize * 1.7);
+      if (cfg.garland) {
+        for (const side of ["top", "right", "bottom", "left"]) {
+          const pine = document.createElement("div");
+          pine.className = "garland " + ((side === "top" || side === "bottom") ? "horizontal" : "vertical");
+          pine.style[side] = "0";
+          lights.append(pine);
+        }
+      }
       const frag = document.createDocumentFragment();
       const hCount = Math.ceil(innerWidth / interval);
       const vCount = Math.ceil(innerHeight / interval);
@@ -179,7 +197,9 @@
         r.right > 0 && r.left < innerWidth &&
         (!e.checkVisibility || e.checkVisibility());
     });
-    const selected = (cfg.placement === "dashboard" ? [] : candidates.slice(0, cfg.cardCount));
+    // All visible cards, including those revealed by scrolling. Cap only for safety on unusually large dashboards.
+    const selected = cfg.placement === "dashboard" ? [] :
+      [...new Set(candidates)].slice(0, cfg.allCards ? 250 : cfg.cardCount);
     const keep = new Set(selected);
     for (const [el, overlay] of cardFrames) {
       if (!keep.has(el)) { overlay.remove(); cardFrames.delete(el); }
@@ -251,9 +271,9 @@
       if (!this.shadowRoot) this.attachShadow({ mode: "open" });
       const labels = {
         enabled: "Aktivér Christmas Mode",
-        season: "Kun 1. december – 6. januar",
+        season: "Automatisk datoperiode",
         climb: "Klatrende nisser", hang: "Hængende nisser",
-        hide: "Gemmenisser", snow: "Sne", lights: "Julelys"
+        hide: "Gemmenisser", snow: "Sne", lights: "Julelys", garland: "Granguirlander omkring dashboard", allCards: "Kravlenisser på alle synlige kort"
       };
       const placeSelect = '<label>Placering af nisser <select id="placement">' +
         [['both','Både kort og dashboard'],['cards','Kun på kort'],['dashboard','Kun på dashboard']]
@@ -266,10 +286,13 @@
         'small{color:var(--secondary-text-color)}</style><div class="body"><h2>🎄 Christmas Mode PRO</h2>' +
         '<p>' + (active() ? "🟢 Aktiv" : "⚪ Inaktiv") + '</p>' +
         placeSelect +
+        '<label>Startdato <input type="date" data-date="startDate" value="' + cfg.startDate + '"></label>' +
+        '<label>Slutdato <input type="date" data-date="endDate" value="' + cfg.endDate + '"></label>' +
+        '<small>Datoerne gentages hvert år, også hen over nytår. Begge datoer er inkluderet.</small>' +
         Object.entries(labels).map(([k,v]) =>
           '<label>' + v + '<input type="checkbox" data-k="' + k + '" ' +
           (cfg[k] ? "checked" : "") + '></label>').join("") +
-        [["count","Antal nisser på dashboard",0,15,1],["cardCount","Antal kort-nisser",0,15,1],["flakes","Snefnug",0,100,5],
+        [["count","Antal nisser på dashboard",0,15,1],["cardCount","Antal kort-nisser (hvis alle er fravalgt)",0,15,1],["flakes","Snefnug",0,100,5],
           ["speed","Hastighed",.5,2,.1],["size","Nissestørrelse (px)",24,72,4],["bulbSize","Julelysstørrelse (px)",12,42,2]]
           .map(([k,v,min,max,step]) =>
             '<label>' + v + ': ' + cfg[k] + '<input type="range" data-k="' + k +
@@ -277,9 +300,16 @@
             '" value="' + cfg[k] + '"></label>').join("") +
         '<button id="test">Test nu</button><button id="reset">Nulstil</button>' +
         '<small>Indstillinger gemmes i denne browser.</small></div></ha-card>';
-      this.shadowRoot.querySelectorAll("input").forEach(el => {
+      this.shadowRoot.querySelectorAll("input[data-k]").forEach(el => {
         el.onchange = () => {
           cfg[el.dataset.k] = el.type === "checkbox" ? el.checked : Number(el.value);
+          save();
+        };
+      });
+      this.shadowRoot.querySelectorAll("input[data-date]").forEach(el => {
+        el.onchange = () => {
+          if (!validDay(el.value)) { this.render(); return; }
+          cfg[el.dataset.date] = el.value;
           save();
         };
       });
