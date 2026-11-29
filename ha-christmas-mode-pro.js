@@ -1,4 +1,4 @@
-/* HA Christmas Mode PRO 1.1.0
+/* HA Christmas Mode PRO 1.2.0
  * HACS dashboard resource / global frontend module.
  * Decorative only: overlays do not intercept input.
  */
@@ -8,7 +8,7 @@
 
   const defaults = {
     enabled: true, season: true, climb: true, hang: true, hide: true,
-    snow: true, lights: true, count: 6, flakes: 30, speed: 1, size: 40, bulbSize: 22
+    snow: true, lights: true, count: 6, flakes: 30, speed: 1, size: 40, bulbSize: 22, placement: "both", cardCount: 5
   };
   const key = "ha-christmas-pro-v1";
   let cfg = { ...defaults };
@@ -22,6 +22,8 @@
   cfg.speed = clamp(cfg.speed, 0.5, 2);
   cfg.size = clamp(cfg.size, 24, 72);
   cfg.bulbSize = clamp(cfg.bulbSize, 12, 42);
+  cfg.cardCount = clamp(cfg.cardCount, 0, 15);
+  if (!["both","cards","dashboard"].includes(cfg.placement)) cfg.placement = "both";
   const active = () => {
     const d = new Date();
     return cfg.enabled && (
@@ -60,6 +62,12 @@
     '@keyframes across{0%{left:-15%}50%{left:100%}51%{transform:scaleX(-1)}100%{left:-15%;transform:scaleX(-1)}}' +
     '@keyframes hang{0%,100%{transform:rotate(-20deg)}50%{transform:rotate(20deg)}}' +
     '@keyframes peek{0%,20%,100%{transform:translateY(-85%);opacity:0}35%,75%{transform:translateY(0);opacity:1}}' +
+    '.card-frame{position:absolute;box-sizing:border-box;overflow:visible}' +
+    '.card-climb{right:-5px;animation:card-climb var(--duration) infinite linear}' +
+    '.card-hang{left:28%;top:-4px;animation:hang var(--duration) infinite ease-in-out;transform-origin:top center}' +
+    '.card-peek{left:-3px;top:45%;animation:card-peek var(--duration) infinite ease-in-out}' +
+    '@keyframes card-climb{0%{top:calc(100% - var(--size)*1.35)}50%{top:-6%}100%{top:calc(100% - var(--size)*1.35)}}' +
+    '@keyframes card-peek{0%,20%,100%{transform:translateX(-80%);opacity:0}35%,75%{transform:translateX(0);opacity:1}}' +
     '.leg{transform-origin:20px 35px;animation:step .45s infinite alternate}' +
     '@keyframes step{to{transform:rotate(20deg)}}' +
     '@media(prefers-reduced-motion:reduce){.elf,.snow{display:none}.bulb{animation:none}}';
@@ -67,16 +75,18 @@
   let host = null, root = null;
   let route = "";
   let displayWidth = 0, displayHeight = 0;
+  const cardFrames = new Map();
 
   function clear() {
     if (host) host.remove();
     host = null; root = null;
+    cardFrames.clear();
   }
   function mount() {
     host = document.createElement("div");
     host.setAttribute("aria-hidden", "true");
     root = host.attachShadow({ mode: "open" });
-    root.innerHTML = '<style>' + css + '</style><div id="snow"></div><div id="lights"></div><div id="elves"></div>';
+    root.innerHTML = '<style>' + css + '</style><div id="snow"></div><div id="lights"></div><div id="elves"></div><div id="card-elves"></div>';
     document.body.append(host);
     displayWidth = innerWidth; displayHeight = innerHeight;
     if (cfg.snow) {
@@ -128,7 +138,7 @@
       }
       lights.append(frag);
     }
-    const modes = ["edge-left", "edge-right", "hang", "wander", "peek"].filter(mode =>
+    const modes = cfg.placement === "cards" ? [] : ["edge-left", "edge-right", "hang", "wander", "peek"].filter(mode =>
       (mode === "edge-left" || mode === "edge-right") ? cfg.climb :
       mode === "hang" ? cfg.hang : cfg.hide
     );
@@ -152,22 +162,73 @@
       elves.append(n);
     }
   }
-  function scan(node, depth = 0) {
-    if (!node || depth > 12) return false;
+  function scan(node, out, depth = 0) {
+    if (!node || depth > 14) return;
     for (const e of node.querySelectorAll("*")) {
-      if (e.localName === "hui-root") return true;
-      if (e.shadowRoot && scan(e.shadowRoot, depth + 1)) return true;
+      if (e.localName === "hui-root") out.dashboard = true;
+      if (e.localName === "ha-card") out.cards.push(e);
+      if (e.shadowRoot) scan(e.shadowRoot, out, depth + 1);
     }
-    return false;
+  }
+  function updateCards(cards) {
+    const layer = root.querySelector("#card-elves");
+    const candidates = cards.filter(e => {
+      const r = e.getBoundingClientRect();
+      return r.width > 100 && r.height > 70 &&
+        r.bottom > 0 && r.top < innerHeight &&
+        r.right > 0 && r.left < innerWidth &&
+        (!e.checkVisibility || e.checkVisibility());
+    });
+    const selected = (cfg.placement === "dashboard" ? [] : candidates.slice(0, cfg.cardCount));
+    const keep = new Set(selected);
+    for (const [el, overlay] of cardFrames) {
+      if (!keep.has(el)) { overlay.remove(); cardFrames.delete(el); }
+    }
+    const modes = ["card-climb", "card-hang", "card-peek"].filter(m =>
+      m === "card-climb" ? cfg.climb : m === "card-hang" ? cfg.hang : cfg.hide
+    );
+    for (let i = 0; i < selected.length; i++) {
+      const el = selected[i];
+      let overlay = cardFrames.get(el);
+      if (!overlay) {
+        overlay = document.createElement("div");
+        overlay.className = "card-frame";
+        layer.append(overlay);
+        cardFrames.set(el, overlay);
+      }
+      const mode = modes.length ? modes[i % modes.length] : null;
+      if (overlay.dataset.mode !== (mode || "")) {
+        overlay.replaceChildren();
+        overlay.dataset.mode = mode || "";
+        if (mode) {
+          const n = document.createElement("span");
+          n.className = "elf " + mode;
+          n.style.setProperty("--size", cfg.size + "px");
+          n.style.setProperty("--duration", ((mode === "card-hang" ? 3 : 8 + i * 1.5) / cfg.speed) + "s");
+          n.style.animationDelay = -(i * 1.3) + "s";
+          n.innerHTML = elf;
+          overlay.append(n);
+        }
+      }
+      const r = el.getBoundingClientRect();
+      Object.assign(overlay.style, {
+        left: r.left + "px", top: r.top + "px",
+        width: r.width + "px", height: r.height + "px"
+      });
+    }
   }
   function update() {
     if (!active() || !document.body || document.hidden) { clear(); return; }
     const ha = document.querySelector("home-assistant");
-    if (!ha || !scan(ha.shadowRoot || ha)) { clear(); return; }
+    if (!ha) { clear(); return; }
+    const out = { dashboard: false, cards: [] };
+    scan(ha.shadowRoot || ha, out);
+    if (!out.dashboard) { clear(); return; }
     if (route !== location.pathname || displayWidth !== innerWidth || displayHeight !== innerHeight) {
       clear(); route = location.pathname;
     }
     if (!host) mount();
+    updateCards(out.cards);
   }
   function save() {
     try { localStorage.setItem(key, JSON.stringify(cfg)); } catch (_) {}
@@ -194,16 +255,21 @@
         climb: "Klatrende nisser", hang: "Hængende nisser",
         hide: "Gemmenisser", snow: "Sne", lights: "Julelys"
       };
+      const placeSelect = '<label>Placering af nisser <select id="placement">' +
+        [['both','Både kort og dashboard'],['cards','Kun på kort'],['dashboard','Kun på dashboard']]
+          .map(([v,label]) => '<option value="' + v + '"' + (cfg.placement === v ? ' selected' : '') + '>' + label + '</option>').join('') +
+        '</select></label>';
       this.shadowRoot.innerHTML =
         '<ha-card><style>.body{padding:18px}label{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:12px 0}' +
-        'input{accent-color:var(--primary-color)}button{padding:9px;margin:5px;color:var(--primary-text-color);' +
+        'input{accent-color:var(--primary-color)}select{max-width:58%;padding:7px;color:var(--primary-text-color);background:var(--card-background-color);border:1px solid var(--divider-color);border-radius:6px}button{padding:9px;margin:5px;color:var(--primary-text-color);' +
         'background:var(--secondary-background-color);border:1px solid var(--divider-color);border-radius:8px}' +
         'small{color:var(--secondary-text-color)}</style><div class="body"><h2>🎄 Christmas Mode PRO</h2>' +
         '<p>' + (active() ? "🟢 Aktiv" : "⚪ Inaktiv") + '</p>' +
+        placeSelect +
         Object.entries(labels).map(([k,v]) =>
           '<label>' + v + '<input type="checkbox" data-k="' + k + '" ' +
           (cfg[k] ? "checked" : "") + '></label>').join("") +
-        [["count","Antal nisser",0,15,1],["flakes","Snefnug",0,100,5],
+        [["count","Antal nisser på dashboard",0,15,1],["cardCount","Antal kort-nisser",0,15,1],["flakes","Snefnug",0,100,5],
           ["speed","Hastighed",.5,2,.1],["size","Nissestørrelse (px)",24,72,4],["bulbSize","Julelysstørrelse (px)",12,42,2]]
           .map(([k,v,min,max,step]) =>
             '<label>' + v + ': ' + cfg[k] + '<input type="range" data-k="' + k +
@@ -217,6 +283,10 @@
           save();
         };
       });
+      this.shadowRoot.querySelector("#placement").onchange = e => {
+        cfg.placement = e.target.value;
+        save();
+      };
       this.shadowRoot.querySelector("#test").onclick = () => {
         cfg.enabled = true;
         cfg.season = false;
