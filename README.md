@@ -57,7 +57,7 @@ Tryk **Test nu** for at aktivere juleeffekterne uden for sæsonen. Tryk **Nulsti
 | Granguirlander | Ja |
 | Startdato | 1. december |
 | Slutdato | 6. januar |
-| Julelysstørrelse | 22 px |
+| Små julelys | 7 px (justerbar 3–14 px) |
 | Nissestørrelse | 40 px |
 
 ## Begrænsninger
@@ -85,7 +85,7 @@ Opdater via HACS, og genindlæs browseren. Fjern eventuelle gamle julemoduler fr
 
 ## Versionsnummer
 
-v1.3.0
+v1.4.0
 
 ## Ændringer i v1.1.0
 
@@ -94,7 +94,7 @@ v1.3.0
 - Nisser klatrer langs dashboardets kanter og bevæger sig på tværs af skærmen.
 - Genindlæs browseren helt efter opdateringen; en tidligere gemt konfiguration får automatisk standardværdien 22 px for nye pærer.
 
-## Nyheder i v1.3.0
+## Nyheder i v1.4.0
 
 - Vælg **Både kort og dashboard**, **Kun på kort** eller **Kun på dashboard** på kontrolkortet.
 - Kort-nisser kan klatre op ad kortets side, hænge fra toppen eller titte frem ved kanten.
@@ -105,7 +105,7 @@ v1.3.0
 
 **Opdatering:** HACS kan kræve Gen-download, hvis der ikke er oprettet en separat GitHub-release. Genindlæs derefter browseren helt.
 
-## Nyheder i v1.3.0
+## Nyheder i v1.4.0
 
 - **Startdato og slutdato** kan vælges direkte i dashboardkortet. Det valgte måned/dag-par gentages automatisk hvert år. Det kan krydse nytår; begge dage er inklusive.
 - **Granguirlander med farvede blinkende julepærer** rundt om hele skærmens yderkant, slå dem til eller fra i kortet. Julelys har sin egen til/fra-indstilling.
@@ -114,3 +114,13 @@ v1.3.0
 - Indstillinger gemmes fortsat **lokalt pr. browser/enhed**, ikke mellem forskellige enheder.
 
 Ved **Test nu** slås datoafgrænsningen fra, så effekterne vises med det samme. Aktivér **Automatisk datoperiode** igen efter testen.
+
+## Nyheder i v1.4.0
+
+- Granguirlanderne bruger nu detaljerede SVG-grankviste med nåle, forskellige grønne nuancer og mørke grene, i stedet for en flad farvet stribe.
+- Små, diskrete, varme hvide/guld lys tæt mellem grangrenene; størrelse kan justeres fra **3 til 14 px** (standard 7 px).
+- Gran og lys kan fortsat slås til/fra hver for sig.
+- Gamle indstillinger for store pærer omregnes til den nye standardstørrelse.
+- Kravlenisser på alle synlige kort og egne start-/slutdatoer er bevaret.
+
+**Bemærk:** Effekten er en SVG-illustration og ikke et fotografi af ægte gran. Funktionerne er ikke testet på et faktisk Home Assistant-dashboard endnu.
