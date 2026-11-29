@@ -8,8 +8,8 @@ Animerede kravlenisser, sne og julelys til hele Home Assistant-dashboardets skæ
 - 🧝 Nisser hænger ned fra toppen af dashboardet
 - 🎁 Nisser dukker op og forsvinder flere steder på skærmen
 - ❄️ Animeret snefald
-- 🎄 Granguirlander med større blinkende julelys langs **hele skærmens yderkant** (ikke rundt om hvert kort)
-- 📅 Frit valg af årlig start- og slutdato (også over nytår), standard **1. december til og med 6. januar**
+- 🎄 Større blinkende julelys langs **hele skærmens yderkant** (ikke rundt om hvert kort)
+- 📅 Valgfri årlig start- og slutdato (standard **1. december til og med 6. januar**)
 - 🎛️ Indstillinger direkte på dashboardet med et særligt kontrolkort
 - 💾 Gemmer indstillinger lokalt i browseren
 - ♿ Respekterer `prefers-reduced-motion`
@@ -53,11 +53,8 @@ Tryk **Test nu** for at aktivere juleeffekterne uden for sæsonen. Tryk **Nulsti
 | Antal nisser | 6 |
 | Hastighed | 1x |
 | Placering | Både kort og dashboard |
-| Kort-nisser | Alle synlige kort (standard) |
-| Granguirlander | Ja |
-| Startdato | 1. december |
-| Slutdato | 6. januar |
-| Små julelys | 7 px (justerbar 3–14 px) |
+| Kort-nisser | 5 |
+| Julelysstørrelse | 22 px |
 | Nissestørrelse | 40 px |
 
 ## Begrænsninger
@@ -85,7 +82,7 @@ Opdater via HACS, og genindlæs browseren. Fjern eventuelle gamle julemoduler fr
 
 ## Versionsnummer
 
-v1.4.0
+v1.2.1
 
 ## Ændringer i v1.1.0
 
@@ -94,7 +91,7 @@ v1.4.0
 - Nisser klatrer langs dashboardets kanter og bevæger sig på tværs af skærmen.
 - Genindlæs browseren helt efter opdateringen; en tidligere gemt konfiguration får automatisk standardværdien 22 px for nye pærer.
 
-## Nyheder i v1.4.0
+## Nyheder i v1.2.1
 
 - Vælg **Både kort og dashboard**, **Kun på kort** eller **Kun på dashboard** på kontrolkortet.
 - Kort-nisser kan klatre op ad kortets side, hænge fra toppen eller titte frem ved kanten.
@@ -105,22 +102,12 @@ v1.4.0
 
 **Opdatering:** HACS kan kræve Gen-download, hvis der ikke er oprettet en separat GitHub-release. Genindlæs derefter browseren helt.
 
-## Nyheder i v1.4.0
+## Ændringer i v1.2.1
 
-- **Startdato og slutdato** kan vælges direkte i dashboardkortet. Det valgte måned/dag-par gentages automatisk hvert år. Det kan krydse nytår; begge dage er inklusive.
-- **Granguirlander med farvede blinkende julepærer** rundt om hele skærmens yderkant, slå dem til eller fra i kortet. Julelys har sin egen til/fra-indstilling.
-- **Kravlenisser på alle synlige kort** er standard. Hvert synligt kort får en klatrende nisse, når både kortplacering, Kravlende nisser og Alle synlige kort er aktive. Scrolling opdager nye kort automatisk. Visse specialkort kan ikke registreres.
-- Fravælg **Kravlenisser på alle synlige kort** for at bruge den gamle skyder med antal kort-nisser.
-- Indstillinger gemmes fortsat **lokalt pr. browser/enhed**, ikke mellem forskellige enheder.
+- Gendannet alle juleanimationer og design fra v1.2.0, inklusive julelys langs skærmens yderkant og valget mellem nisser på kort, dashboard eller begge steder.
+- To datofelter i PRO-kontrolkortet til **Startdato** og **Slutdato**.
+- Den valgte måned og dag bruges automatisk hvert år; både start- og slutdato er inkluderet. Perioder hen over nytår understøttes.
+- Standard er 1. december til 6. januar. **Test nu** viser animationerne uanset sæsonen; slå **Automatisk datoperiode** til igen efter test.
+- De nye granguirlander fra 1.3/1.4 og indstillingen om nisser på alle synlige kort er ikke med.
 
-Ved **Test nu** slås datoafgrænsningen fra, så effekterne vises med det samme. Aktivér **Automatisk datoperiode** igen efter testen.
-
-## Nyheder i v1.4.0
-
-- Granguirlanderne bruger nu detaljerede SVG-grankviste med nåle, forskellige grønne nuancer og mørke grene, i stedet for en flad farvet stribe.
-- Små, diskrete, varme hvide/guld lys tæt mellem grangrenene; størrelse kan justeres fra **3 til 14 px** (standard 7 px).
-- Gran og lys kan fortsat slås til/fra hver for sig.
-- Gamle indstillinger for store pærer omregnes til den nye standardstørrelse.
-- Kravlenisser på alle synlige kort og egne start-/slutdatoer er bevaret.
-
-**Bemærk:** Effekten er en SVG-illustration og ikke et fotografi af ægte gran. Funktionerne er ikke testet på et faktisk Home Assistant-dashboard endnu.
+Opdater med **Gen-download** i HACS og genindlæs siden helt. Lokal konfiguration fra tidligere versioner bevares, hvor indstillingerne stadig findes.
