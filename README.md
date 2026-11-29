@@ -1,0 +1,81 @@
+# 🎄 HA Christmas Mode PRO
+
+Animerede kravlenisser, sne og julelys til Home Assistant dashboards.
+
+## Funktioner
+
+- 🪜 Nisser klatrer langs kanten af dine kort
+- 🧝 Nisser hænger ned fra kortene
+- 🎁 Nisser gemmer sig og kommer frem
+- ❄️ Animeret snefald
+- 🎄 Blinkende julelys rundt om kort
+- 📅 Automatisk aktiv fra **1. december til og med 6. januar**
+- 🎛️ Indstillinger direkte på dashboardet med et særligt kontrolkort
+- 💾 Gemmer indstillinger lokalt i browseren
+- ♿ Respekterer `prefers-reduced-motion`
+
+## Installation med HACS
+
+1. Åbn **HACS** i Home Assistant.
+2. Åbn menuen med de tre prikker **⋮** → **Custom repositories / Brugerdefinerede repositories**.
+3. Indtast `https://github.com/allan2620/ha-christmas-mode-pro`.
+4. Vælg **Dashboard** som type, og tilføj.
+5. Find **HA Christmas Mode PRO** i HACS, og vælg **Download**.
+6. **Genindlæs browseren helt** (Ctrl+F5), så modulet indlæses.
+
+HACS tilføjer normalt JavaScript-ressourcen til Lovelace automatisk. Hvis det ikke sker, tilføj under **Indstillinger → Dashboards → Ressourcer** (visuelt afhængigt af din Home Assistant-version):
+
+```text
+/hacsfiles/ha-christmas-mode-pro/ha-christmas-mode-pro.js
+```
+
+Vælg **JavaScript module**. Brug kun én ressourcehenvisning, og **tilføj ikke også** en `frontend.extra_module_url` til denne fil.
+
+### Tilføj PRO-kontrolpanelet
+
+Vælg **Rediger dashboard → Tilføj kort → Manuelt**, og indsæt:
+
+```yaml
+type: custom:christmas-pro-card
+```
+
+Tryk **Test nu** for at aktivere juleeffekterne uden for sæsonen. Tryk **Nulstil** for igen at aktivere automatisk juleperiode.
+
+## Standardindstillinger
+
+| Indstilling | Standard |
+| --- | --- |
+| Aktiveret | Ja |
+| Automatisk juleperiode | Ja |
+| Klatrende, hængende og skjulte nisser | Ja |
+| Sne | Ja, 30 snefnug |
+| Julelys | Ja |
+| Antal nisser | 6 |
+| Hastighed | 1x |
+| Nissestørrelse | 40 px |
+
+## Begrænsninger
+
+- Indstillinger gemmes **pr. browser/enhed**, ikke centralt i Home Assistant.
+- Effekterne er dekorative; de opfanger ikke klik og ændrer ikke eksisterende kort.
+- Gemmenisser bruger en simuleret animationsbevægelse og er ikke fysisk skjult bag et kort.
+- Kort med utilgængeligt (lukket) Shadow DOM kan ikke dekoreres.
+- Der vises maksimalt én nisse pr. kort, og op til 40 synlige kort kan få julelys.
+- Der kan være forskelle mellem Home Assistant-versioner og dashboards.
+- **Ikke endnu testet på en faktisk Home Assistant-installation.** Test gerne i en almindelig browser først.
+
+## Manuel installation (alternativ)
+
+Kopiér `ha-christmas-mode-pro.js` til `/config/www/` og opret én JavaScript module-ressource:
+
+```text
+/local/ha-christmas-mode-pro.js
+```
+
+## Opdateringer
+
+Opdater via HACS, og genindlæs browseren. Fjern eventuelle gamle julemoduler fra dine dashboardressourcer for at undgå dobbelte animationer.
+
+## Versionsnummer
+
+v1.0.0
