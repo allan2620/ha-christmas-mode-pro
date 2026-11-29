@@ -1,14 +1,14 @@
 # 🎄 HA Christmas Mode PRO
 
-Animerede kravlenisser, sne og julelys til Home Assistant dashboards.
+Animerede kravlenisser, sne og julelys til hele Home Assistant-dashboardets skærmområde.
 
 ## Funktioner
 
-- 🪜 Nisser klatrer langs kanten af dine kort
-- 🧝 Nisser hænger ned fra kortene
-- 🎁 Nisser gemmer sig og kommer frem
+- 🪜 Nisser klatrer langs venstre og højre kant af **hele dashboardet**
+- 🧝 Nisser hænger ned fra toppen af dashboardet
+- 🎁 Nisser dukker op og forsvinder flere steder på skærmen
 - ❄️ Animeret snefald
-- 🎄 Blinkende julelys rundt om kort
+- 🎄 Større blinkende julelys langs **hele skærmens yderkant** (ikke rundt om hvert kort)
 - 📅 Automatisk aktiv fra **1. december til og med 6. januar**
 - 🎛️ Indstillinger direkte på dashboardet med et særligt kontrolkort
 - 💾 Gemmer indstillinger lokalt i browseren
@@ -52,6 +52,7 @@ Tryk **Test nu** for at aktivere juleeffekterne uden for sæsonen. Tryk **Nulsti
 | Julelys | Ja |
 | Antal nisser | 6 |
 | Hastighed | 1x |
+| Julelysstørrelse | 22 px |
 | Nissestørrelse | 40 px |
 
 ## Begrænsninger
@@ -60,7 +61,8 @@ Tryk **Test nu** for at aktivere juleeffekterne uden for sæsonen. Tryk **Nulsti
 - Effekterne er dekorative; de opfanger ikke klik og ændrer ikke eksisterende kort.
 - Gemmenisser bruger en simuleret animationsbevægelse og er ikke fysisk skjult bag et kort.
 - Kort med utilgængeligt (lukket) Shadow DOM kan ikke dekoreres.
-- Der vises maksimalt én nisse pr. kort, og op til 40 synlige kort kan få julelys.
+- Julelys placeres på kanterne af **den synlige skærm**. Ved rulning ligger rammen fast, mens kravlenisser bevæger sig i hele visningsområdet.
+- Nisserne er ikke længere knyttet til individuelle kort.
 - Der kan være forskelle mellem Home Assistant-versioner og dashboards.
 - **Ikke endnu testet på en faktisk Home Assistant-installation.** Test gerne i en almindelig browser først.
 
@@ -78,4 +80,11 @@ Opdater via HACS, og genindlæs browseren. Fjern eventuelle gamle julemoduler fr
 
 ## Versionsnummer
 
-v1.0.0
+v1.1.0
+
+## Ændringer i v1.1.0
+
+- Julelys på skærmens fire yderkanter frem for på hvert kort.
+- Større pærer og ny skyder **Julelysstørrelse (12–42 px)**.
+- Nisser klatrer langs dashboardets kanter og bevæger sig på tværs af skærmen.
+- Genindlæs browseren helt efter opdateringen; en tidligere gemt konfiguration får automatisk standardværdien 22 px for nye pærer.
