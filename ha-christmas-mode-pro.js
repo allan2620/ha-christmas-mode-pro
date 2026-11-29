@@ -1,4 +1,4 @@
-/* HA Christmas Mode PRO 1.3.0
+/* HA Christmas Mode PRO 1.4.0
  * HACS dashboard resource / global frontend module.
  * Decorative only: overlays do not intercept input.
  */
@@ -8,7 +8,7 @@
 
   const defaults = {
     enabled: true, season: true, climb: true, hang: true, hide: true,
-    snow: true, lights: true, count: 6, flakes: 30, speed: 1, size: 40, bulbSize: 22, placement: "both", allCards: true, cardCount: 5, garland: true, startDate: "2026-12-01", endDate: "2027-01-06"
+    snow: true, lights: true, count: 6, flakes: 30, speed: 1, size: 40, bulbSize: 7, placement: "both", allCards: true, cardCount: 5, garland: true, startDate: "2026-12-01", endDate: "2027-01-06"
   };
   const key = "ha-christmas-pro-v1";
   let cfg = { ...defaults };
@@ -21,7 +21,7 @@
   cfg.flakes = clamp(cfg.flakes, 0, 100);
   cfg.speed = clamp(cfg.speed, 0.5, 2);
   cfg.size = clamp(cfg.size, 24, 72);
-  cfg.bulbSize = clamp(cfg.bulbSize, 12, 42);
+  cfg.bulbSize = clamp(cfg.bulbSize > 14 ? 7 : cfg.bulbSize, 3, 14);
   cfg.cardCount = clamp(cfg.cardCount, 0, 15);
   if (!["both","cards","dashboard"].includes(cfg.placement)) cfg.placement = "both";
   // Annual recurring dates; the year in the date pickers is ignored.
@@ -52,14 +52,12 @@
   const css = ':host{position:fixed;inset:0;pointer-events:none;z-index:999;overflow:hidden}' +
     '.snow{position:absolute;top:-25px;color:white;text-shadow:0 0 4px #789;animation:fall linear infinite}' +
     '@keyframes fall{to{transform:translate(45px,110vh)}}' +
-    '.bulb{position:absolute;width:var(--bulb);height:calc(var(--bulb)*1.25);filter:drop-shadow(0 0 5px currentColor);animation:twinkle 1.5s infinite alternate ease-in-out}' +
-    '.bulb:before{content:"";position:absolute;left:35%;top:0;width:30%;height:21%;border-radius:2px;background:#596376}' +
-    '.bulb:after{content:"";position:absolute;left:15%;top:18%;width:70%;height:75%;border-radius:50% 50% 55% 55%;background:currentColor;box-shadow:0 0 9px 2px currentColor}' +
-    '@keyframes twinkle{from{opacity:.45;filter:brightness(.7)}to{opacity:1;filter:brightness(1.3)}}' +
-    '.garland{position:absolute;z-index:0;box-sizing:border-box;opacity:.98;filter:drop-shadow(0 1px 3px #0a301c)}' +
-    '.garland.horizontal{height:24px;width:100%;background:repeating-linear-gradient(65deg,transparent 0 7px,#245934 7px 11px,transparent 11px 17px),repeating-linear-gradient(115deg,#102e22 0 6px,#42834a 6px 10px,#205839 10px 18px);border-radius:14px}' +
-    '.garland.vertical{width:24px;height:100%;background:repeating-linear-gradient(24deg,#205c37 0 5px,#43844b 5px 9px,#173c2a 9px 16px);border-radius:14px}' +
-    '.bulb{z-index:1}' +
+    '.bulb{position:absolute;z-index:2;width:var(--bulb);height:var(--bulb);border-radius:50%;background:currentColor;box-shadow:0 0 4px 1px currentColor,0 0 9px currentColor;animation:twinkle 2.2s infinite alternate ease-in-out}' +
+    '@keyframes twinkle{0%{opacity:.55;filter:brightness(.8)}100%{opacity:1;filter:brightness(1.3)}}' +
+    '.garland{position:absolute;z-index:1;box-sizing:border-box;overflow:hidden;filter:drop-shadow(0 2px 2px #001a0d99)}' +
+    '.garland.horizontal{height:28px;width:100%}' +
+    '.garland.vertical{width:28px;height:100%}' +
+    '.garland svg{display:block;width:100%;height:100%}' +
     '.elf{position:absolute;width:var(--size);height:calc(var(--size)*1.35);filter:drop-shadow(0 2px 2px #0008)}' +
     '.elf svg{width:100%;height:100%}' +
     '.edge-left{animation:up var(--duration) infinite linear}' +
@@ -114,47 +112,62 @@
       }
       snow.append(frag);
     }
-    if (cfg.lights) {
+    if (cfg.lights || cfg.garland) {
       const lights = root.querySelector("#lights");
-      const colors = ["#ff4545","#ffc93a","#5bfa85","#5ba9ff","#ff67cb"];
-      const interval = Math.max(27, cfg.bulbSize * 1.7);
+      // Small naturalistic pine sprigs composed of layered needles and a woody twig.
+      // An SVG is repeated along the viewport edges, with no external image requests.
+      const segment = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 28" preserveAspectRatio="none">' +
+        '<path d="M0 15Q30 12 60 15T120 15" stroke="#56412b" stroke-width="3" fill="none"/>' +
+        Array.from({length:30},(_,i)=>{
+          const x=i*4, y=13+Math.sin(i/2)*2;
+          const shade=["#163b26","#245333","#316844","#3d7650","#1a4930"][i%5];
+          return '<path d="M'+x+' '+y+'l'+(i%2?9:-7)+' '+(i%3?13:-12)+
+            'M'+x+' '+y+'l'+(i%2?-6:8)+' '+(i%3?-11:11)+'" stroke="'+shade+
+            '" stroke-width="2.3" stroke-linecap="round"/>';
+        }).join("") + '</svg>';
       if (cfg.garland) {
-        for (const side of ["top", "right", "bottom", "left"]) {
+        for (const side of ["top","right","bottom","left"]) {
+          const vertical = side === "left" || side === "right";
           const pine = document.createElement("div");
-          pine.className = "garland " + ((side === "top" || side === "bottom") ? "horizontal" : "vertical");
+          pine.className = "garland " + (vertical ? "vertical" : "horizontal");
           pine.style[side] = "0";
+          pine.style.display = "flex";
+          pine.style.flexDirection = vertical ? "column" : "row";
+          const total = vertical ? innerHeight : innerWidth;
+          const sections = Math.ceil(total / 120);
+          for (let i = 0; i < sections; i++) {
+            const sprig = document.createElement("span");
+            sprig.style.cssText = vertical ?
+              "flex:0 0 120px;width:28px;transform:rotate(90deg) translateY(-28px);transform-origin:0 0" :
+              "flex:0 0 120px;height:28px";
+            sprig.innerHTML = segment;
+            pine.append(sprig);
+          }
           lights.append(pine);
         }
       }
-      const frag = document.createDocumentFragment();
-      const hCount = Math.ceil(innerWidth / interval);
-      const vCount = Math.ceil(innerHeight / interval);
-      // Four continuous screen-edge strands, not per-card decorations.
-      for (const side of ["top","right","bottom","left"]) {
-        const count = side === "top" || side === "bottom" ? hCount : vCount;
-        for (let i = 0; i <= count; i++) {
-          const bulb = document.createElement("span");
-          bulb.className = "bulb";
-          bulb.style.setProperty("--bulb", cfg.bulbSize + "px");
-          bulb.style.color = colors[(i + (side === "bottom" ? 2 : side === "right" ? 3 : 0)) % colors.length];
-          bulb.style.animationDelay = (-((i % 7) / 5)) + "s";
-          if (side === "top") {
-            bulb.style.left = (i * innerWidth / count) + "px";
-            bulb.style.top = "1px";
-          } else if (side === "bottom") {
-            bulb.style.left = (i * innerWidth / count) + "px";
-            bulb.style.bottom = cfg.bulbSize + "px";
-          } else if (side === "left") {
-            bulb.style.left = "1px";
-            bulb.style.top = (i * innerHeight / count) + "px";
-          } else {
-            bulb.style.right = cfg.bulbSize + "px";
-            bulb.style.top = (i * innerHeight / count) + "px";
+      if (cfg.lights) {
+        const colors = ["#ffe7a4","#fff2cf","#ffd797","#fff9dd"];
+        const interval = 28;
+        const frag = document.createDocumentFragment();
+        for (const side of ["top","right","bottom","left"]) {
+          const count = Math.max(1,Math.ceil((side === "top" || side === "bottom" ? innerWidth : innerHeight)/interval));
+          for (let i = 0; i <= count; i++) {
+            const bulb = document.createElement("span");
+            bulb.className = "bulb";
+            bulb.style.setProperty("--bulb", cfg.bulbSize + "px");
+            bulb.style.color = colors[i % colors.length];
+            bulb.style.animationDelay = (-((i % 9)/4)) + "s";
+            const at = (i/count)*100 + "%";
+            if (side === "top") {bulb.style.left=at;bulb.style.top="13px";}
+            else if (side === "bottom"){bulb.style.left=at;bulb.style.bottom="13px";}
+            else if (side === "left"){bulb.style.left="13px";bulb.style.top=at;}
+            else {bulb.style.right="13px";bulb.style.top=at;}
+            frag.append(bulb);
           }
-          frag.append(bulb);
         }
+        lights.append(frag);
       }
-      lights.append(frag);
     }
     const modes = cfg.placement === "cards" ? [] : ["edge-left", "edge-right", "hang", "wander", "peek"].filter(mode =>
       (mode === "edge-left" || mode === "edge-right") ? cfg.climb :
@@ -293,7 +306,7 @@
           '<label>' + v + '<input type="checkbox" data-k="' + k + '" ' +
           (cfg[k] ? "checked" : "") + '></label>').join("") +
         [["count","Antal nisser på dashboard",0,15,1],["cardCount","Antal kort-nisser (hvis alle er fravalgt)",0,15,1],["flakes","Snefnug",0,100,5],
-          ["speed","Hastighed",.5,2,.1],["size","Nissestørrelse (px)",24,72,4],["bulbSize","Julelysstørrelse (px)",12,42,2]]
+          ["speed","Hastighed",.5,2,.1],["size","Nissestørrelse (px)",24,72,4],["bulbSize","Små julelys (px)",3,14,1]]
           .map(([k,v,min,max,step]) =>
             '<label>' + v + ': ' + cfg[k] + '<input type="range" data-k="' + k +
             '" min="' + min + '" max="' + max + '" step="' + step +
