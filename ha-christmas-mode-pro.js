@@ -197,9 +197,9 @@
         r.right > 0 && r.left < innerWidth &&
         (!e.checkVisibility || e.checkVisibility());
     });
-    // All visible cards, including those revealed by scrolling. Cap only for safety on unusually large dashboards.
+    // Every visible card; cards revealed by scrolling are picked up on the next refresh.
     const selected = cfg.placement === "dashboard" ? [] :
-      [...new Set(candidates)].slice(0, cfg.allCards ? 250 : cfg.cardCount);
+      (cfg.allCards ? [...new Set(candidates)] : [...new Set(candidates)].slice(0, cfg.cardCount));
     const keep = new Set(selected);
     for (const [el, overlay] of cardFrames) {
       if (!keep.has(el)) { overlay.remove(); cardFrames.delete(el); }
@@ -216,7 +216,7 @@
         layer.append(overlay);
         cardFrames.set(el, overlay);
       }
-      const mode = modes.length ? modes[i % modes.length] : null;
+      const mode = cfg.allCards && cfg.climb ? "card-climb" : (modes.length ? modes[i % modes.length] : null);
       if (overlay.dataset.mode !== (mode || "")) {
         overlay.replaceChildren();
         overlay.dataset.mode = mode || "";
