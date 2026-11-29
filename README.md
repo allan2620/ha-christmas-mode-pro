@@ -52,6 +52,8 @@ Tryk **Test nu** for at aktivere juleeffekterne uden for sæsonen. Tryk **Nulsti
 | Julelys | Ja |
 | Antal nisser | 6 |
 | Hastighed | 1x |
+| Placering | Både kort og dashboard |
+| Kort-nisser | 5 |
 | Julelysstørrelse | 22 px |
 | Nissestørrelse | 40 px |
 
@@ -62,7 +64,7 @@ Tryk **Test nu** for at aktivere juleeffekterne uden for sæsonen. Tryk **Nulsti
 - Gemmenisser bruger en simuleret animationsbevægelse og er ikke fysisk skjult bag et kort.
 - Kort med utilgængeligt (lukket) Shadow DOM kan ikke dekoreres.
 - Julelys placeres på kanterne af **den synlige skærm**. Ved rulning ligger rammen fast, mens kravlenisser bevæger sig i hele visningsområdet.
-- Nisserne er ikke længere knyttet til individuelle kort.
+- Nisser kan nu både placeres på dashboardet og langs individuelle kort.
 - Der kan være forskelle mellem Home Assistant-versioner og dashboards.
 - **Ikke endnu testet på en faktisk Home Assistant-installation.** Test gerne i en almindelig browser først.
 
@@ -80,7 +82,7 @@ Opdater via HACS, og genindlæs browseren. Fjern eventuelle gamle julemoduler fr
 
 ## Versionsnummer
 
-v1.1.0
+v1.2.0
 
 ## Ændringer i v1.1.0
 
@@ -88,3 +90,14 @@ v1.1.0
 - Større pærer og ny skyder **Julelysstørrelse (12–42 px)**.
 - Nisser klatrer langs dashboardets kanter og bevæger sig på tværs af skærmen.
 - Genindlæs browseren helt efter opdateringen; en tidligere gemt konfiguration får automatisk standardværdien 22 px for nye pærer.
+
+## Nyheder i v1.2.0
+
+- Vælg **Både kort og dashboard**, **Kun på kort** eller **Kun på dashboard** på kontrolkortet.
+- Kort-nisser kan klatre op ad kortets side, hænge fra toppen eller titte frem ved kanten.
+- Separat skyder til **Antal kort-nisser** (0–15) og **Antal nisser på dashboard** (0–15).
+- Julelys vises stadig kun langs hele skærmens yderkant.
+- Flytning og scrolling af kort opdaterer placeringen af kort-nisserne.
+- Ældre browserindstillinger bevares, mens nye indstillinger får standardværdier.
+
+**Opdatering:** HACS kan kræve Gen-download, hvis der ikke er oprettet en separat GitHub-release. Genindlæs derefter browseren helt.
