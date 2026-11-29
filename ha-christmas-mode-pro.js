@@ -1,4 +1,4 @@
-/* HA Christmas Mode PRO 1.0.0
+/* HA Christmas Mode PRO 1.1.0
  * HACS dashboard resource / global frontend module.
  * Decorative only: overlays do not intercept input.
  */
@@ -8,7 +8,7 @@
 
   const defaults = {
     enabled: true, season: true, climb: true, hang: true, hide: true,
-    snow: true, lights: true, count: 6, flakes: 30, speed: 1, size: 40
+    snow: true, lights: true, count: 6, flakes: 30, speed: 1, size: 40, bulbSize: 22
   };
   const key = "ha-christmas-pro-v1";
   let cfg = { ...defaults };
@@ -21,6 +21,7 @@
   cfg.flakes = clamp(cfg.flakes, 0, 100);
   cfg.speed = clamp(cfg.speed, 0.5, 2);
   cfg.size = clamp(cfg.size, 24, 72);
+  cfg.bulbSize = clamp(cfg.bulbSize, 12, 42);
   const active = () => {
     const d = new Date();
     return cfg.enabled && (
@@ -39,116 +40,134 @@
     '<circle cx="16" cy="20" r="1.2"/><circle cx="24" cy="20" r="1.2"/>' +
     '<path d="M16 25Q20 28 24 25" fill="none" stroke="#823"/></svg>';
 
-  const css = ':host{position:fixed;inset:0;pointer-events:none;z-index:8;overflow:hidden}' +
-    '.frame{position:absolute;box-sizing:border-box;border-radius:14px}' +
-    '.lit{border:2px dotted #f4c64e;animation:glow 1.8s infinite alternate;box-shadow:0 0 5px #e44}' +
-    '.lit:after{content:"";position:absolute;inset:2px;border:2px dotted #49c981;border-radius:inherit;animation:glow 1.8s -.9s infinite alternate}' +
-    '@keyframes glow{to{border-color:#e54b52;box-shadow:0 0 6px #4d8cff}}' +
-    '.elf{position:absolute;width:var(--size);height:calc(var(--size)*1.35);filter:drop-shadow(0 2px 2px #0005)}' +
-    '.elf svg{width:100%;height:100%}' +
-    '.climb{right:-8px;animation:climb var(--duration) infinite linear}' +
-    '.hang{left:30%;top:-4px;animation:hang var(--duration) infinite ease-in-out;transform-origin:top center}' +
-    '.hide{left:0;top:30%;animation:hide var(--duration) infinite ease-in-out}' +
-    '@keyframes climb{0%{top:calc(100% - var(--size)*1.35)}50%{top:0}100%{top:calc(100% - var(--size)*1.35)}}' +
-    '@keyframes hang{0%,100%{transform:rotate(-15deg)}50%{transform:rotate(15deg)}}' +
-    '@keyframes hide{0%,25%,100%{opacity:0;transform:translateX(-70%)}40%,70%{opacity:1;transform:translateX(0)}}' +
-    '.leg{transform-origin:20px 35px;animation:step .45s infinite alternate}' +
-    '@keyframes step{to{transform:rotate(20deg)}}' +
+  const css = ':host{position:fixed;inset:0;pointer-events:none;z-index:999;overflow:hidden}' +
     '.snow{position:absolute;top:-25px;color:white;text-shadow:0 0 4px #789;animation:fall linear infinite}' +
     '@keyframes fall{to{transform:translate(45px,110vh)}}' +
-    '@media(prefers-reduced-motion:reduce){*{animation:none!important}.elf,.snow{display:none}}';
+    '.bulb{position:absolute;width:var(--bulb);height:calc(var(--bulb)*1.25);filter:drop-shadow(0 0 5px currentColor);animation:twinkle 1.5s infinite alternate ease-in-out}' +
+    '.bulb:before{content:"";position:absolute;left:35%;top:0;width:30%;height:21%;border-radius:2px;background:#596376}' +
+    '.bulb:after{content:"";position:absolute;left:15%;top:18%;width:70%;height:75%;border-radius:50% 50% 55% 55%;background:currentColor;box-shadow:0 0 9px 2px currentColor}' +
+    '@keyframes twinkle{from{opacity:.45;filter:brightness(.7)}to{opacity:1;filter:brightness(1.3)}}' +
+    '.garland{position:absolute;background:#315f38;opacity:.8}' +
+    '.elf{position:absolute;width:var(--size);height:calc(var(--size)*1.35);filter:drop-shadow(0 2px 2px #0008)}' +
+    '.elf svg{width:100%;height:100%}' +
+    '.edge-left{animation:up var(--duration) infinite linear}' +
+    '.edge-right{animation:down var(--duration) infinite linear}' +
+    '.wander{animation:across var(--duration) infinite linear}' +
+    '.hang{top:0;animation:hang var(--duration) infinite ease-in-out;transform-origin:top center}' +
+    '.peek{animation:peek var(--duration) infinite ease-in-out}' +
+    '@keyframes up{0%{top:105%}100%{top:-20%}}' +
+    '@keyframes down{0%{top:-20%}100%{top:105%}}' +
+    '@keyframes across{0%{left:-15%}50%{left:100%}51%{transform:scaleX(-1)}100%{left:-15%;transform:scaleX(-1)}}' +
+    '@keyframes hang{0%,100%{transform:rotate(-20deg)}50%{transform:rotate(20deg)}}' +
+    '@keyframes peek{0%,20%,100%{transform:translateY(-85%);opacity:0}35%,75%{transform:translateY(0);opacity:1}}' +
+    '.leg{transform-origin:20px 35px;animation:step .45s infinite alternate}' +
+    '@keyframes step{to{transform:rotate(20deg)}}' +
+    '@media(prefers-reduced-motion:reduce){.elf,.snow{display:none}.bulb{animation:none}}';
 
-  let host = null, root = null, frames = null;
-  const entries = new Map();
+  let host = null, root = null;
   let route = "";
+  let displayWidth = 0, displayHeight = 0;
 
   function clear() {
     if (host) host.remove();
-    host = null; root = null; frames = null;
-    entries.clear();
+    host = null; root = null;
   }
   function mount() {
     host = document.createElement("div");
     host.setAttribute("aria-hidden", "true");
     root = host.attachShadow({ mode: "open" });
-    root.innerHTML = '<style>' + css + '</style><div id="snow"></div><div id="frames"></div>';
+    root.innerHTML = '<style>' + css + '</style><div id="snow"></div><div id="lights"></div><div id="elves"></div>';
     document.body.append(host);
-    frames = root.querySelector("#frames");
+    displayWidth = innerWidth; displayHeight = innerHeight;
     if (cfg.snow) {
       const snow = root.querySelector("#snow");
-      const fragment = document.createDocumentFragment();
+      const frag = document.createDocumentFragment();
       for (let i = 0; i < cfg.flakes; i++) {
-        const s = document.createElement("span");
-        s.className = "snow";
-        s.textContent = "❄";
-        s.style.cssText = 'left:' + (Math.random()*100) + 'vw;font-size:' +
+        const f = document.createElement("span");
+        f.className = "snow";
+        f.textContent = "❄";
+        f.style.cssText = 'left:' + (Math.random()*100) + 'vw;font-size:' +
           (8 + Math.random()*12) + 'px;animation-duration:' +
           ((7 + Math.random()*12)/cfg.speed) + 's;animation-delay:-' +
           (Math.random()*15) + 's;opacity:' + (.3 + Math.random()*.5);
-        fragment.append(s);
+        frag.append(f);
       }
-      snow.append(fragment);
+      snow.append(frag);
+    }
+    if (cfg.lights) {
+      const lights = root.querySelector("#lights");
+      const colors = ["#ff4545","#ffc93a","#5bfa85","#5ba9ff","#ff67cb"];
+      const interval = Math.max(27, cfg.bulbSize * 1.7);
+      const frag = document.createDocumentFragment();
+      const hCount = Math.ceil(innerWidth / interval);
+      const vCount = Math.ceil(innerHeight / interval);
+      // Four continuous screen-edge strands, not per-card decorations.
+      for (const side of ["top","right","bottom","left"]) {
+        const count = side === "top" || side === "bottom" ? hCount : vCount;
+        for (let i = 0; i <= count; i++) {
+          const bulb = document.createElement("span");
+          bulb.className = "bulb";
+          bulb.style.setProperty("--bulb", cfg.bulbSize + "px");
+          bulb.style.color = colors[(i + (side === "bottom" ? 2 : side === "right" ? 3 : 0)) % colors.length];
+          bulb.style.animationDelay = (-((i % 7) / 5)) + "s";
+          if (side === "top") {
+            bulb.style.left = (i * innerWidth / count) + "px";
+            bulb.style.top = "1px";
+          } else if (side === "bottom") {
+            bulb.style.left = (i * innerWidth / count) + "px";
+            bulb.style.bottom = cfg.bulbSize + "px";
+          } else if (side === "left") {
+            bulb.style.left = "1px";
+            bulb.style.top = (i * innerHeight / count) + "px";
+          } else {
+            bulb.style.right = cfg.bulbSize + "px";
+            bulb.style.top = (i * innerHeight / count) + "px";
+          }
+          frag.append(bulb);
+        }
+      }
+      lights.append(frag);
+    }
+    const modes = ["edge-left", "edge-right", "hang", "wander", "peek"].filter(mode =>
+      (mode === "edge-left" || mode === "edge-right") ? cfg.climb :
+      mode === "hang" ? cfg.hang : cfg.hide
+    );
+    const elves = root.querySelector("#elves");
+    for (let i = 0; i < cfg.count && modes.length; i++) {
+      const mode = modes[i % modes.length];
+      const n = document.createElement("span");
+      n.className = "elf " + mode;
+      n.style.setProperty("--size", cfg.size + "px");
+      n.style.setProperty("--duration", ((mode === "hang" ? 3 : 10 + (i % 5)*3)/cfg.speed) + "s");
+      n.style.animationDelay = -(i * 2.6) + "s";
+      if (mode === "edge-left") n.style.left = (14 + (i % 2) * 25) + "px";
+      if (mode === "edge-right") n.style.right = (17 + (i % 2) * 22) + "px";
+      if (mode === "hang") n.style.left = ((15 + i * 17) % 85) + "vw";
+      if (mode === "wander") n.style.top = (30 + (i * 19) % 53) + "vh";
+      if (mode === "peek") {
+        n.style.left = ((10 + i * 23) % 80) + "vw";
+        n.style.top = (55 + (i * 17) % 35) + "vh";
+      }
+      n.innerHTML = elf;
+      elves.append(n);
     }
   }
-  function scan(node, out) {
+  function scan(node, depth = 0) {
+    if (!node || depth > 12) return false;
     for (const e of node.querySelectorAll("*")) {
-      if (e.localName === "hui-root") out.views.push(e);
-      if (e.localName === "ha-card") out.cards.push(e);
-      if (e.shadowRoot) scan(e.shadowRoot, out);
+      if (e.localName === "hui-root") return true;
+      if (e.shadowRoot && scan(e.shadowRoot, depth + 1)) return true;
     }
+    return false;
   }
   function update() {
     if (!active() || !document.body || document.hidden) { clear(); return; }
     const ha = document.querySelector("home-assistant");
-    if (!ha) { clear(); return; }
-    const out = { views: [], cards: [] };
-    scan(ha.shadowRoot || ha, out);
-    if (!out.views.length) { clear(); return; }
-    if (route !== location.pathname) { clear(); route = location.pathname; }
+    if (!ha || !scan(ha.shadowRoot || ha)) { clear(); return; }
+    if (route !== location.pathname || displayWidth !== innerWidth || displayHeight !== innerHeight) {
+      clear(); route = location.pathname;
+    }
     if (!host) mount();
-    const visible = out.cards.filter(e => {
-      const r = e.getBoundingClientRect();
-      return r.width > 100 && r.height > 65 &&
-        r.bottom > 0 && r.top < innerHeight &&
-        r.right > 0 && r.left < innerWidth &&
-        (!e.checkVisibility || e.checkVisibility());
-    });
-    const selected = new Set(visible.slice(0, 40));
-    for (const [e, f] of entries) {
-      if (!selected.has(e)) { f.remove(); entries.delete(e); }
-    }
-    const modes = ["climb", "hang", "hide"].filter(k => cfg[k]);
-    let i = 0;
-    for (const e of selected) {
-      let f = entries.get(e);
-      if (!f) {
-        f = document.createElement("div");
-        f.className = "frame";
-        frames.append(f);
-        entries.set(e, f);
-      }
-      f.classList.toggle("lit", cfg.lights);
-      const mode = i < cfg.count && modes.length ? modes[i % modes.length] : "";
-      if (f.dataset.mode !== mode) {
-        f.replaceChildren();
-        f.dataset.mode = mode;
-        if (mode) {
-          const n = document.createElement("div");
-          n.className = "elf " + mode;
-          n.style.cssText = '--size:' + cfg.size + 'px;--duration:' +
-            ((mode === "hang" ? 3 : 8 + Math.random()*6)/cfg.speed) +
-            's;animation-delay:-' + Math.random()*6 + 's';
-          n.innerHTML = elf;
-          f.append(n);
-        }
-      }
-      const r = e.getBoundingClientRect();
-      Object.assign(f.style, {
-        left: r.left + "px", top: r.top + "px",
-        width: r.width + "px", height: r.height + "px"
-      });
-      i++;
-    }
   }
   function save() {
     try { localStorage.setItem(key, JSON.stringify(cfg)); } catch (_) {}
@@ -185,7 +204,7 @@
           '<label>' + v + '<input type="checkbox" data-k="' + k + '" ' +
           (cfg[k] ? "checked" : "") + '></label>').join("") +
         [["count","Antal nisser",0,15,1],["flakes","Snefnug",0,100,5],
-          ["speed","Hastighed",.5,2,.1],["size","Nissestørrelse (px)",24,72,4]]
+          ["speed","Hastighed",.5,2,.1],["size","Nissestørrelse (px)",24,72,4],["bulbSize","Julelysstørrelse (px)",12,42,2]]
           .map(([k,v,min,max,step]) =>
             '<label>' + v + ': ' + cfg[k] + '<input type="range" data-k="' + k +
             '" min="' + min + '" max="' + max + '" step="' + step +
