@@ -8,8 +8,8 @@ Animerede kravlenisser, sne og julelys til hele Home Assistant-dashboardets skæ
 - 🧝 Nisser hænger ned fra toppen af dashboardet
 - 🎁 Nisser dukker op og forsvinder flere steder på skærmen
 - ❄️ Animeret snefald
-- 🎄 Større blinkende julelys langs **hele skærmens yderkant** (ikke rundt om hvert kort)
-- 📅 Automatisk aktiv fra **1. december til og med 6. januar**
+- 🎄 Granguirlander med større blinkende julelys langs **hele skærmens yderkant** (ikke rundt om hvert kort)
+- 📅 Frit valg af årlig start- og slutdato (også over nytår), standard **1. december til og med 6. januar**
 - 🎛️ Indstillinger direkte på dashboardet med et særligt kontrolkort
 - 💾 Gemmer indstillinger lokalt i browseren
 - ♿ Respekterer `prefers-reduced-motion`
@@ -53,7 +53,10 @@ Tryk **Test nu** for at aktivere juleeffekterne uden for sæsonen. Tryk **Nulsti
 | Antal nisser | 6 |
 | Hastighed | 1x |
 | Placering | Både kort og dashboard |
-| Kort-nisser | 5 |
+| Kort-nisser | Alle synlige kort (standard) |
+| Granguirlander | Ja |
+| Startdato | 1. december |
+| Slutdato | 6. januar |
 | Julelysstørrelse | 22 px |
 | Nissestørrelse | 40 px |
 
@@ -82,7 +85,7 @@ Opdater via HACS, og genindlæs browseren. Fjern eventuelle gamle julemoduler fr
 
 ## Versionsnummer
 
-v1.2.0
+v1.3.0
 
 ## Ændringer i v1.1.0
 
@@ -91,7 +94,7 @@ v1.2.0
 - Nisser klatrer langs dashboardets kanter og bevæger sig på tværs af skærmen.
 - Genindlæs browseren helt efter opdateringen; en tidligere gemt konfiguration får automatisk standardværdien 22 px for nye pærer.
 
-## Nyheder i v1.2.0
+## Nyheder i v1.3.0
 
 - Vælg **Både kort og dashboard**, **Kun på kort** eller **Kun på dashboard** på kontrolkortet.
 - Kort-nisser kan klatre op ad kortets side, hænge fra toppen eller titte frem ved kanten.
@@ -101,3 +104,13 @@ v1.2.0
 - Ældre browserindstillinger bevares, mens nye indstillinger får standardværdier.
 
 **Opdatering:** HACS kan kræve Gen-download, hvis der ikke er oprettet en separat GitHub-release. Genindlæs derefter browseren helt.
+
+## Nyheder i v1.3.0
+
+- **Startdato og slutdato** kan vælges direkte i dashboardkortet. Det valgte måned/dag-par gentages automatisk hvert år. Det kan krydse nytår; begge dage er inklusive.
+- **Granguirlander med farvede blinkende julepærer** rundt om hele skærmens yderkant, slå dem til eller fra i kortet. Julelys har sin egen til/fra-indstilling.
+- **Kravlenisser på alle synlige kort** er standard. Hvert synligt kort får en klatrende nisse, når både kortplacering, Kravlende nisser og Alle synlige kort er aktive. Scrolling opdager nye kort automatisk. Visse specialkort kan ikke registreres.
+- Fravælg **Kravlenisser på alle synlige kort** for at bruge den gamle skyder med antal kort-nisser.
+- Indstillinger gemmes fortsat **lokalt pr. browser/enhed**, ikke mellem forskellige enheder.
+
+Ved **Test nu** slås datoafgrænsningen fra, så effekterne vises med det samme. Aktivér **Automatisk datoperiode** igen efter testen.
